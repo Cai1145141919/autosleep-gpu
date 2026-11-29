@@ -1,0 +1,54 @@
+name: Bug report
+description: 报告一个问题（请务必附上日志）
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请先读一遍 README 的「常见问题」。
+
+        ⚠️ **贴日志前请自己脱敏**：`%ProgramData%\AutosleepGpu\autosleep.log` 里包含你的显卡 PNP 实例 ID，
+        属于硬件指纹，建议把 `SUBSYS_xxxx`、`REV_xx`、`\3&xxxxxx&0&xx` 这类片段打码。
+  - type: input
+    id: laptop
+    attributes:
+      label: 笔记本型号 / GPU 组合
+      placeholder: 例：ThinkBook 16p 2024 / RTX 4060 + Intel Iris Xe
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows 版本
+      placeholder: 例：Windows 11 24H2 build 26100
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 现象
+      description: 发生了什么？期望是什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 拔掉电源
+        2. 等 3 秒
+        3. 独显没被禁用
+  - type: textarea
+    id: log
+    attributes:
+      label: 日志（已脱敏）
+      description: 打开 `%ProgramData%\AutosleepGpu\autosleep.log`，贴最后 30 行即可
+      render: text
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我在混合模式下使用（不是独显直连 / MUX dGPU-only）
+          required: true
+        - label: 我已阅读 README 的「风险与免责声明」
+          required: true

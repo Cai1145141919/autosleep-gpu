@@ -1,0 +1,62 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write   # 打 tag 时用 GITHUB_TOKEN 创建 Release
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 编译（.NET Framework 自带 csc，无外部依赖）
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+
+      - name: 自检
+        shell: powershell
+        run: |
+          $p = Start-Process -FilePath .\dist\AutosleepGpu.exe -ArgumentList '--selftest' -Wait -PassThru
+          $log = Get-Content "$env:TEMP\autosleep_selftest.txt" -Raw -Encoding UTF8
+          Write-Host $log
+          # 只校验与硬件无关的确定性检查项；显示/显卡相关项在无显卡的 CI 机器上会 SKIP
+          $need = @(
+            '[PASS] DEVMODE 结构大小',
+            '[PASS] SP_DEVINFO_DATA 大小',
+            '[PASS] 规则1',
+            '[PASS] 规则3',
+            '[PASS] 规则5',
+            '[PASS] 虚拟卡不参与识别',
+            '[PASS] 配置回读 dgpu',
+            '[PASS] 单显卡提示文案'
+          )
+          foreach ($n in $need) {
+            if ($log -notlike "*$n*") { Write-Error "自检缺少: $n"; exit 1 }
+          }
+
+      - name: 打包
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force pkg | Out-Null
+          Copy-Item dist\AutosleepGpu.exe pkg\
+          Copy-Item install.bat pkg\
+          Copy-Item uninstall.bat pkg\
+          Compress-Archive -Path pkg\* -DestinationPath AutosleepGpu.zip -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutosleepGpu
+          path: AutosleepGpu.zip
+
+      - name: 发布 Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: AutosleepGpu.zip
+          generate_release_notes: true
