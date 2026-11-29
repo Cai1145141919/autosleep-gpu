@@ -1,0 +1,9 @@
+# 统一换行策略，避免不同系统 clone 后出现整文件 diff
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.cs text eol=lf
+*.ico binary
+*.png binary
+*.exe binary
+*.zip binary

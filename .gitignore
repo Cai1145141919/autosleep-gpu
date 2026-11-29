@@ -1,0 +1,27 @@
+# 构建产物
+dist/
+bin/
+obj/
+package/
+*.exe
+*.pdb
+*.dll
+*.zip
+
+# 临时文件
+*.log
+*_out.txt
+*.tmp
+assets/icon_check.png
+
+# 编辑器 / 系统
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+desktop.ini
+
+# 提交信息临时文件
+.commitmsg.txt
+.tagmsg.txt
