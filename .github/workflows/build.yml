@@ -16,38 +16,33 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: 编译（.NET Framework 自带 csc，无外部依赖）
-        shell: powershell
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
+        shell: pwsh
+        run: ./build.ps1
 
       - name: 自检
-        shell: powershell
+        shell: pwsh
+        # 说明：断言全部使用 ASCII 字符串，避免 Windows PowerShell 5.1 按 ANSI 解析
+        # 中文脚本导致语法错误；日志用 pwsh 读取，UTF-8 安全。
         run: |
           $p = Start-Process -FilePath .\dist\AutosleepGpu.exe -ArgumentList '--selftest' -Wait -PassThru
-          $log = Get-Content "$env:TEMP\autosleep_selftest.txt" -Raw -Encoding UTF8
+          $log = Get-Content "$env:TEMP\autosleep_selftest.txt" -Raw
           Write-Host $log
-          # 只校验与硬件无关的确定性检查项；显示/显卡相关项在无显卡的 CI 机器上会 SKIP
-          $need = @(
-            '[PASS] DEVMODE 结构大小',
-            '[PASS] SP_DEVINFO_DATA 大小',
-            '[PASS] 规则1',
-            '[PASS] 规则3',
-            '[PASS] 规则5',
-            '[PASS] 虚拟卡不参与识别',
-            '[PASS] 配置回读 dgpu',
-            '[PASS] 单显卡提示文案'
-          )
-          foreach ($n in $need) {
-            if ($log -notlike "*$n*") { Write-Error "自检缺少: $n"; exit 1 }
-          }
+          if ($log -notmatch 'RESULT: PASS') { throw 'selftest did not report RESULT: PASS' }
+          $passed = ([regex]::Matches($log, '\[PASS\]')).Count
+          if ($passed -lt 12) { throw "too few passed checks: $passed" }
+          if ($log -match 'EXCEPTION:') { throw 'selftest threw an exception' }
+          Write-Host "passed checks: $passed"
 
       - name: 打包
-        shell: powershell
+        shell: pwsh
         run: |
           New-Item -ItemType Directory -Force pkg | Out-Null
-          Copy-Item dist\AutosleepGpu.exe pkg\
-          Copy-Item install.bat pkg\
-          Copy-Item uninstall.bat pkg\
-          Compress-Archive -Path pkg\* -DestinationPath AutosleepGpu.zip -Force
+          Copy-Item dist/AutosleepGpu.exe pkg/
+          Copy-Item install.bat pkg/
+          Copy-Item uninstall.bat pkg/
+          Copy-Item docs/使用说明.md pkg/
+          Compress-Archive -Path pkg/* -DestinationPath AutosleepGpu.zip -Force
+          Get-FileHash AutosleepGpu.zip -Algorithm SHA256 | Format-List
 
       - uses: actions/upload-artifact@v4
         with:
